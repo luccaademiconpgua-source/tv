@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280">
+<title>🏆 Ranking de Vendas TV</title>
+<!-- fonts loaded inline -->
+<style>
+:root{
+  --gold:#FFD700;--gold-d:#B8860B;--gold-l:#FFF0A0;
+  --fire:#FF6B00;--fire-d:#CC3D00;
+  --bg:#0A0A0A;--bg2:#131313;--bg3:#1A1A1A;--bg4:#222;
+  --text:#F0F0F0;--muted:#666;--border:rgba(255,215,0,.12);
+  --green:#00C853;--red:#EF5350;--blue:#4FC3F7;
+  --silver:#C0C0C0;--bronze:#CD7F32;--r:14px;
+  --gestor-accent:#FF6B00;--super-accent:#4FC3F7;--consult-accent:#A5D6A7;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Arial',Helvetica,sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* SPARKS */
+#sparks{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.spark{position:absolute;border-radius:50%;animation:rise linear infinite;opacity:0}
+@keyframes rise{0%{transform:translateY(0) scale(1);opacity:.5}100%{transform:translateY(-100vh) scale(.1);opacity:0}}
+
+/* FX */
+#confettiCanvas{position:fixed;inset:0;pointer-events:none;z-index:500;display:none}
+#screenFlash{position:fixed;inset:0;pointer-events:none;z-index:400;display:none;opacity:0}
+#crownAnim{position:fixed;top:50%;left:50%;transform:translate(-50%,-60%);z-index:600;font-size:110px;pointer-events:none;display:none;animation:crownPop .6s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes crownPop{from{transform:translate(-50%,-60%) scale(0) rotate(-20deg);opacity:0}70%{transform:translate(-50%,-60%) scale(1.2) rotate(5deg);opacity:1}to{transform:translate(-50%,-60%) scale(1) rotate(0);opacity:1}}
+#bigNotif{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-130px);z-index:450;padding:13px 28px;border-radius:999px;font-family:'Arial Black','Arial',Impact,sans-serif;font-size:18px;letter-spacing:2px;text-align:center;transition:transform .45s cubic-bezier(.34,1.4,.64,1);white-space:nowrap;pointer-events:none;box-shadow:0 8px 32px rgba(0,0,0,.6)}
+#bigNotif.show{transform:translateX(-50%) translateY(0)}
+#bigNotif.type-sale{background:linear-gradient(135deg,#005A20,var(--green));color:#fff}
+#bigNotif.type-overtake{background:linear-gradient(135deg,var(--fire-d),var(--fire));color:#fff}
+#bigNotif.type-leader{background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#000}
+#bigNotif.type-goal{background:linear-gradient(135deg,#7B1FA2,#E91E63);color:#fff}
+#bigNotif.type-cancel{background:linear-gradient(135deg,#333,#1a1a1a);color:var(--muted)}
+
+/* HEADER */
+header{position:relative;z-index:1;text-align:center;padding:26px 16px 18px;background:linear-gradient(180deg,rgba(255,107,0,.12),transparent);border-bottom:1px solid var(--border)}
+header::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:40%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.hbadge{display:inline-block;font-family:'Arial Narrow','Arial',sans-serif;font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--fire);border:1px solid var(--fire);padding:2px 10px;border-radius:20px;margin-bottom:8px}
+header h1{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:clamp(30px,6vw,62px);letter-spacing:4px;line-height:1;background:linear-gradient(135deg,var(--gold-l),var(--gold),var(--fire));-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 20px rgba(255,215,0,.3));margin-bottom:4px}
+.hsub{font-family:'Arial Narrow','Arial',sans-serif;font-size:14px;color:var(--muted);letter-spacing:1px}.hsub span{color:var(--gold)}
+.hcamp{font-family:'Arial Narrow','Arial',sans-serif;font-size:12px;color:var(--muted);margin-top:3px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.hcamp:hover{color:var(--gold)}
+
+/* WRAP */
+.wrap{position:relative;z-index:1;max-width:1140px;margin:0 auto;padding:18px 14px 100px}
+
+/* TABS */
+.tabs{display:flex;gap:3px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:20px;flex-wrap:wrap}
+.tab-btn{flex:1;min-width:60px;padding:9px 6px;border:none;background:transparent;color:var(--muted);font-family:'Arial Narrow','Arial',sans-serif;font-weight:700;font-size:12px;letter-spacing:1px;cursor:pointer;border-radius:9px;transition:.2s;white-space:nowrap}
+.tab-btn.active{background:linear-gradient(135deg,var(--fire-d),var(--fire));color:#fff}
+.tab-btn:hover:not(.active){background:rgba(255,255,255,.05);color:var(--text)}
+.tab-pane{display:none}.tab-pane.active{display:block}
+
+/* SECTION TITLE */
+.sec-title{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:22px;letter-spacing:3px;color:var(--text);margin-bottom:14px}.sec-title span{color:var(--gold)}
+.sec-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+
+/* META CARD (loja) */
+.store-meta{background:linear-gradient(135deg,#140e00,#0e0a00,var(--bg3));border:1px solid rgba(255,215,0,.22);border-radius:var(--r);padding:20px 22px;margin-bottom:20px;position:relative;overflow:hidden}
+.store-meta::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--fire),var(--gold),var(--fire))}
+.sm-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.sm-lbl{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:18px;letter-spacing:2px;color:var(--gold)}
+.sm-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.sm-val{text-align:right}
+.sm-total{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:34px;letter-spacing:2px;background:linear-gradient(135deg,var(--gold-l),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.sm-goal{font-size:11px;color:var(--muted)}
+.sm-pct{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:16px;color:var(--fire)}
+.prog-track{background:rgba(255,255,255,.06);border-radius:999px;height:12px;overflow:hidden}
+.prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--fire-d),var(--fire),var(--gold));transition:width 1.2s cubic-bezier(.4,0,.2,1);min-width:1px}
+.prog-lbs{display:flex;justify-content:space-between;margin-top:3px;font-size:10px;color:var(--muted)}
+.prog-lbs span:last-child{color:var(--gold)}
+
+/* HIERARCHY LEVEL BADGES */
+.lvl-badge{display:inline-flex;align-items:center;gap:5px;font-family:'Arial Narrow','Arial',sans-serif;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:2px 9px;border-radius:20px}
+.lvl-g{background:rgba(255,107,0,.15);color:var(--fire);border:1px solid rgba(255,107,0,.3)}
+.lvl-s{background:rgba(79,195,247,.12);color:var(--blue);border:1px solid rgba(79,195,247,.25)}
+.lvl-c{background:rgba(165,214,167,.1);color:var(--consult-accent);border:1px solid rgba(165,214,167,.2)}
+
+/* GESTOR CARD (ranking tab) */
+.gestor-block{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);margin-bottom:16px;overflow:hidden}
+.gestor-header{display:flex;align-items:center;gap:12px;padding:16px 18px;cursor:pointer;transition:.2s;position:relative}
+.gestor-header:hover{background:rgba(255,255,255,.02)}
+.gestor-header::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gc,var(--fire));border-radius:3px 0 0 3px}
+.gh-icon{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;border:2px solid rgba(255,255,255,.1)}
+.gh-info{flex:1;min-width:0}
+.gh-name{font-family:'Arial Narrow','Arial',sans-serif;font-size:17px;font-weight:700}
+.gh-meta{font-size:11px;color:var(--muted);margin-top:1px}
+.gh-stats{display:flex;gap:18px;align-items:center;flex-shrink:0}
+.gh-stat{text-align:right}
+.gh-stat-lbl{font-size:10px;color:var(--muted);font-family:'Arial Narrow','Arial',sans-serif;letter-spacing:1px;text-transform:uppercase}
+.gh-stat-val{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:17px;line-height:1.1}
+.gh-arrow{font-size:14px;color:var(--muted);transition:.3s;margin-left:8px;flex-shrink:0}
+.gestor-header.open .gh-arrow{transform:rotate(180deg)}
+.gh-prog{height:3px;background:rgba(255,255,255,.05)}
+.gh-prog-fill{height:100%;background:var(--gc,var(--fire));transition:width 1s ease}
+
+/* SUPERVISOR SUB-BLOCK */
+.gestor-body{display:none;border-top:1px solid rgba(255,255,255,.05)}
+.gestor-body.open{display:block}
+.super-block{border-bottom:1px solid rgba(255,255,255,.04)}
+.super-block:last-child{border-bottom:none}
+.super-header{display:flex;align-items:center;gap:10px;padding:12px 18px 12px 34px;cursor:pointer;transition:.15s}
+.super-header:hover{background:rgba(255,255,255,.02)}
+.super-header::before{content:'┗';color:rgba(255,255,255,.08);font-size:14px;margin-right:4px}
+.sh-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.sh-info{flex:1;min-width:0}
+.sh-name{font-family:'Arial Narrow','Arial',sans-serif;font-size:15px;font-weight:700;color:var(--blue)}
+.sh-meta{font-size:10px;color:var(--muted);margin-top:1px}
+.sh-stats{display:flex;gap:14px;align-items:center;flex-shrink:0}
+.sh-stat{text-align:right}
+.sh-stat-lbl{font-size:9px;color:var(--muted);font-family:'Arial Narrow','Arial',sans-serif;letter-spacing:1px;text-transform:uppercase}
+.sh-stat-val{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:15px;line-height:1.1;color:var(--blue)}
+.sh-arrow{font-size:12px;color:var(--muted);transition:.3s;flex-shrink:0}
+.super-header.open .sh-arrow{transform:rotate(180deg)}
+
+/* CONSULTOR ROWS */
+.consult-body{display:none;padding:0 18px 10px 52px}
+.consult-body.open{display:block}
+.consult-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px;transition:.15s}
+.consult-row:hover{background:rgba(255,255,255,.03)}
+.cr-pos{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:13px;color:rgba(255,255,255,.15);min-width:22px}
+.cr-name{flex:1;font-family:'Arial Narrow','Arial',sans-serif;font-size:13px;font-weight:600;color:var(--consult-accent)}
+.cr-val{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:15px;color:var(--gold)}
+.cr-pct{font-size:10px;color:var(--muted);min-width:42px;text-align:right}
+.cr-bar-wrap{width:60px;background:rgba(255,255,255,.06);border-radius:999px;height:3px;flex-shrink:0}
+.cr-bar-fill{height:100%;border-radius:999px;background:var(--consult-accent);transition:width .8s ease}
+.empty-consult{font-size:11px;color:var(--muted);padding:8px 0;font-style:italic}
+
+/* RANKING GERAL */
+.rank-list{display:flex;flex-direction:column;gap:6px}
+.rank-item{display:flex;align-items:center;gap:12px;padding:11px 16px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;transition:.2s;position:relative;overflow:hidden}
+.rank-item:hover{border-color:rgba(255,215,0,.2);background:rgba(255,255,255,.02)}
+.rank-item.pos-1{border-color:rgba(255,215,0,.5);background:linear-gradient(135deg,#1a1400,#0e0b00)}
+.rank-item.pos-2{border-color:rgba(192,192,192,.35);background:linear-gradient(135deg,#161616,#101010)}
+.rank-item.pos-3{border-color:rgba(205,127,50,.35);background:linear-gradient(135deg,#141008,#0a0804)}
+.rank-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--rc,rgba(255,255,255,.08));border-radius:3px 0 0 3px}
+.ri-pos{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:22px;min-width:32px;text-align:center}
+.ri-pos.p1{color:var(--gold)}.ri-pos.p2{color:var(--silver)}.ri-pos.p3{color:var(--bronze)}.ri-pos.pn{color:rgba(255,255,255,.15)}
+.ri-icon{font-size:22px;flex-shrink:0}
+.ri-info{flex:1;min-width:0}
+.ri-name{font-family:'Arial Narrow','Arial',sans-serif;font-size:16px;font-weight:700}
+.ri-sub{font-size:10px;color:var(--muted);margin-top:1px;display:flex;align-items:center;gap:5px}
+.ri-val{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:22px;text-align:right}
+.ri-bar{position:absolute;bottom:0;left:0;right:0;height:2px;background:rgba(255,255,255,.04)}
+.ri-bar-fill{height:100%;background:var(--rc,rgba(255,255,255,.15));transition:width 1s ease}
+
+/* ACTIVITY FEED */
+.feed-wrap{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:20px}
+.feed-hd{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.05);display:flex;align-items:center;gap:7px}
+.feed-hd-title{font-family:'Arial Narrow','Arial',sans-serif;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pdot 1.5s ease-in-out infinite}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:.2}}
+.feed-list{max-height:180px;overflow-y:auto}
+.feed-item{display:flex;align-items:center;gap:9px;padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.025);transition:.15s}
+.feed-item:hover{background:rgba(255,255,255,.025)}:last-child{border:none}
+.fi-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.fi-name{font-family:'Arial Narrow','Arial',sans-serif;font-size:12px;font-weight:600;flex:1}
+.fi-val{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:15px;color:var(--gold)}
+.fi-date{font-size:10px;color:var(--muted);white-space:nowrap}
+.fi-lvl{font-size:9px;padding:1px 6px;border-radius:10px;flex-shrink:0}
+.feed-empty{text-align:center;padding:18px;color:var(--muted);font-size:12px}
+
+/* HISTORY TABLE */
+.hist-wrap{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.hist-table{width:100%;border-collapse:collapse;font-size:12px}
+.hist-table th{text-align:left;padding:8px 12px;font-family:'Arial Narrow','Arial',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)}
+.hist-table td{padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.03)}
+.hist-table tr:hover td{background:rgba(255,255,255,.025)}
+
+/* MANAGE */
+.mgmt-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:20px}
+.mgmt-card-hd{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.05);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mgmt-card-title{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:18px;letter-spacing:2px}
+.mgmt-item{display:flex;align-items:center;gap:11px;padding:11px 16px;border-bottom:1px solid rgba(255,255,255,.03);transition:.15s}
+.mgmt-item:hover{background:rgba(255,255,255,.025)}
+.mgmt-item:last-child{border-bottom:none}
+.mi-color{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.mi-info{flex:1;min-width:0}
+.mi-name{font-family:'Arial Narrow','Arial',sans-serif;font-size:14px;font-weight:700}
+.mi-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.mi-val{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:15px;color:var(--gold);text-align:right;flex-shrink:0}
+.mi-actions{display:flex;gap:3px;flex-shrink:0}
+.empty-mgmt{text-align:center;padding:20px;color:var(--muted);font-size:12px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:5px;border:none;cursor:pointer;font-family:'Arial Narrow','Arial',sans-serif;font-weight:700;letter-spacing:1px;border-radius:9px;transition:.2s;white-space:nowrap}
+.btn-fire{background:linear-gradient(135deg,var(--fire-d),var(--fire));color:#fff;font-size:13px;padding:8px 16px}
+.btn-fire:hover{filter:brightness(1.2);transform:translateY(-1px)}
+.btn-gold{background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#000;font-size:13px;padding:8px 16px}
+.btn-gold:hover{filter:brightness(1.1)}
+.btn-blue{background:rgba(79,195,247,.15);border:1px solid rgba(79,195,247,.3);color:var(--blue);font-size:13px;padding:8px 16px}
+.btn-blue:hover{background:rgba(79,195,247,.25)}
+.btn-green-o{background:rgba(0,200,83,.12);border:1px solid rgba(0,200,83,.25);color:var(--green);font-size:13px;padding:8px 14px}
+.btn-green-o:hover{background:rgba(0,200,83,.22)}
+.btn-ghost{background:transparent;border:1px solid rgba(255,255,255,.12);color:var(--muted);font-size:12px;padding:7px 12px}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold)}
+.btn-sm{padding:5px 10px;font-size:11px;border-radius:7px}
+.ic-btn{background:none;border:none;cursor:pointer;padding:4px 7px;border-radius:6px;font-size:12px;transition:.15s}
+.ic-btn.del{color:rgba(239,83,80,.4)}.ic-btn.del:hover{color:var(--red);background:rgba(239,83,80,.12)}
+.ic-btn.edit{color:var(--muted)}.ic-btn.edit:hover{color:var(--gold);background:rgba(255,215,0,.1)}
+
+/* FAB */
+.fab{position:fixed;bottom:26px;right:26px;z-index:50;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--fire-d),var(--fire));border:none;color:#fff;font-size:24px;cursor:pointer;box-shadow:0 6px 24px rgba(255,107,0,.5);transition:.2s;display:flex;align-items:center;justify-content:center}
+.fab:hover{transform:scale(1.1)}
+
+/* MODALS */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:100;display:none;align-items:center;justify-content:center;padding:14px}
+.overlay.open{display:flex}
+.modal{background:var(--bg3);border:1px solid rgba(255,215,0,.2);border-radius:18px;padding:24px;width:100%;max-width:460px;position:relative;animation:mIn .3s ease;max-height:92vh;overflow-y:auto}
+@keyframes mIn{from{transform:scale(.9) translateY(12px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.modal h2{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:22px;letter-spacing:2px;color:var(--gold);margin-bottom:16px}
+.fg{margin-bottom:10px}
+.fg label{display:block;font-size:10px;color:var(--muted);margin-bottom:3px;font-family:'Arial Narrow','Arial',sans-serif;letter-spacing:1px;text-transform:uppercase}
+.fg input,.fg select,.fg textarea{width:100%;background:var(--bg2);border:1px solid rgba(255,255,255,.09);color:var(--text);padding:8px 11px;border-radius:9px;font-size:13px;font-family:'Arial',Helvetica,sans-serif}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--gold)}
+.fg textarea{resize:vertical;min-height:50px;line-height:1.5}
+.frow{display:flex;gap:9px}.frow .fg{flex:1}
+.mactions{display:flex;gap:8px;margin-top:16px}
+.btn-cancel-m{flex:1;background:transparent;border:1px solid rgba(255,255,255,.1);color:var(--muted);padding:10px;border-radius:9px;font-family:'Arial Narrow','Arial',sans-serif;font-size:13px;font-weight:700;cursor:pointer}
+.btn-cancel-m:hover{border-color:rgba(255,255,255,.25);color:var(--text)}
+.btn-save-m{flex:2;background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#000;border:none;padding:10px;border-radius:9px;font-family:'Arial Narrow','Arial',sans-serif;font-size:14px;font-weight:700;letter-spacing:1px;cursor:pointer}
+.btn-save-m:hover{filter:brightness(1.1)}
+.btn-close-m{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.07);border:none;color:var(--muted);width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+.btn-close-m:hover{background:rgba(239,83,80,.2);color:#fff}
+.modal-danger .btn-save-m{background:linear-gradient(135deg,#700,var(--red));color:#fff}
+
+/* MULTI SELECT CHECKBOXES */
+.check-list{background:var(--bg2);border:1px solid rgba(255,255,255,.08);border-radius:9px;max-height:160px;overflow-y:auto;padding:4px 0}
+.check-item{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:pointer;transition:.15s;border-radius:6px;margin:2px 4px}
+.check-item:hover{background:rgba(255,255,255,.04)}
+.check-item input[type=checkbox]{accent-color:var(--gold);width:14px;height:14px;cursor:pointer}
+.check-item span{font-family:'Arial Narrow','Arial',sans-serif;font-size:13px;font-weight:600}
+.check-item .ci-sub{font-size:10px;color:var(--muted);margin-left:auto}
+.check-empty{text-align:center;padding:14px;color:var(--muted);font-size:12px}
+
+/* SWATCHES */
+.color-swatches{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.swatch{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:.15s}.swatch.selected{border-color:#fff;transform:scale(1.15)}.swatch:hover{transform:scale(1.1)}
+
+/* SOUND PANEL */
+.sound-panel{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;margin-bottom:16px}
+.sound-panel-title{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:18px;letter-spacing:2px;color:var(--gold);margin-bottom:12px}
+.sound-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;margin-bottom:12px}
+.sound-btn{background:var(--bg4);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:10px 12px;cursor:pointer;transition:.2s;text-align:left;display:flex;flex-direction:column;gap:3px}
+.sound-btn:hover{border-color:var(--gold);background:rgba(255,215,0,.05)}
+.sb-icon{font-size:20px}.sb-name{font-family:'Arial Narrow','Arial',sans-serif;font-size:12px;font-weight:700;color:var(--text)}.sb-desc{font-size:10px;color:var(--muted)}
+.toggle-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.toggle-lbl{font-size:12px;color:var(--muted);font-family:'Arial Narrow','Arial',sans-serif;letter-spacing:1px;text-transform:uppercase}
+.toggle-sw{position:relative;width:40px;height:22px;cursor:pointer}
+.toggle-sw input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{position:absolute;inset:0;background:rgba(255,255,255,.1);border-radius:999px;transition:.25s}
+.toggle-sw input:checked+.toggle-track{background:var(--green)}
+.toggle-knob{position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:.25s}
+.toggle-sw input:checked~.toggle-knob{left:21px}
+
+/* CONFIG */
+.cfg-card{background:linear-gradient(135deg,#1a1200,#1a0800,var(--bg3));border:1px solid rgba(255,215,0,.22);border-radius:var(--r);padding:20px;margin-bottom:16px;position:relative;overflow:hidden}
+.cfg-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--fire),var(--gold),var(--fire))}
+.cfg-lbl{font-family:'Arial Black','Arial',Impact,sans-serif;font-size:17px;letter-spacing:2px;color:var(--gold);margin-bottom:12px}
+.award-row{background:var(--bg2);border:1px solid rgba(255,255,255,.05);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.award-row-title{font-family:'Arial Narrow','Arial',sans-serif;font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:5px}.award-row-title span{color:var(--gold)}
+.sync-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.sync-url{flex:1;min-width:140px;background:var(--bg2);border:1px solid rgba(255,255,255,.09);color:var(--text);padding:8px 10px;border-radius:8px;font-size:12px}
+.sync-url:focus{outline:1px solid var(--gold)}
+.paste-area{display:none;flex-direction:column;gap:5px;margin-top:6px}
+.paste-area.open{display:flex}
+.paste-area textarea{background:var(--bg2);border:1px solid rgba(255,255,255,.09);color:var(--text);padding:7px 9px;border-radius:8px;font-size:11px;font-family:monospace;min-height:70px;resize:vertical}
+.sync-status{font-size:11px;padding-top:2px;display:none}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--green);color:#000;font-family:'Arial Narrow','Arial',sans-serif;font-weight:700;font-size:13px;padding:9px 22px;border-radius:999px;transition:transform .4s cubic-bezier(.4,0,.2,1);z-index:200}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* DIVIDER */
+.divider{border:none;border-top:1px solid var(--border);margin:20px 0}
+
+@media(max-width:640px){
+  .gh-stats,.sh-stats{display:none}
+  .ri-val{font-size:16px}
+  .frow{flex-direction:column}
+}
+
+/* ══ TV OVERRIDES — Philco Smart TV Browser ══ */
+html { font-size: 20px; }
+body { font-size: 20px; }
+
+header { padding: 32px 48px 24px; }
+header h1 { font-size: 64px !important; letter-spacing: 5px; }
+.hbadge { font-size: 15px; padding: 4px 16px; }
+.hsub { font-size: 22px; }
+.hcamp { font-size: 17px; }
+
+.wrap { max-width: 1840px; padding: 24px 48px 120px; }
+
+.tabs { padding: 6px; gap: 5px; margin-bottom: 26px; }
+.tab-btn { padding: 16px 12px; font-size: 18px; border-radius: 12px; }
+
+.sec-title { font-size: 30px; margin-bottom: 20px; }
+
+.store-meta { padding: 28px 36px; margin-bottom: 26px; }
+.sm-lbl { font-size: 24px; }
+.sm-sub { font-size: 15px; }
+.sm-total { font-size: 52px; }
+.sm-goal { font-size: 16px; }
+.sm-pct { font-size: 24px; }
+.prog-track { height: 16px; margin-top: 8px; }
+.prog-lbs { font-size: 14px; }
+
+.gestor-block { margin-bottom: 20px; }
+.gestor-header { padding: 20px 26px; gap: 18px; }
+.gh-icon { width: 58px; height: 58px; font-size: 26px; }
+.gh-name { font-size: 26px; }
+.gh-meta { font-size: 15px; }
+.gh-stats { gap: 28px; }
+.gh-stat-lbl { font-size: 13px; }
+.gh-stat-val { font-size: 26px; }
+.gh-prog { height: 5px; }
+
+.super-header { padding: 16px 26px 16px 50px; gap: 14px; }
+.sh-name { font-size: 22px; }
+.sh-meta { font-size: 13px; }
+.sh-stat-lbl { font-size: 12px; }
+.sh-stat-val { font-size: 22px; }
+
+.consult-body { padding: 6px 26px 14px 70px; }
+.consult-row { padding: 10px 14px; gap: 14px; }
+.cr-pos { font-size: 18px; min-width: 32px; }
+.cr-name { font-size: 18px; }
+.cr-val { font-size: 22px; }
+.cr-pct { font-size: 14px; }
+.cr-bar-wrap { width: 80px; height: 5px; }
+
+.rank-list { gap: 10px; }
+.rank-item { padding: 18px 24px; gap: 18px; border-radius: 16px; }
+.ri-pos { font-size: 32px; min-width: 48px; }
+.ri-icon { font-size: 32px; }
+.ri-name { font-size: 24px; }
+.ri-sub { font-size: 14px; margin-top: 3px; }
+.ri-val { font-size: 32px; }
+.lvl-badge { font-size: 13px; padding: 3px 12px; }
+
+.feed-hd { padding: 14px 20px; }
+.feed-hd-title { font-size: 16px; }
+.feed-list { max-height: 280px; }
+.feed-item { padding: 12px 20px; gap: 12px; }
+.fi-name { font-size: 18px; }
+.fi-val { font-size: 22px; }
+.fi-date { font-size: 14px; }
+
+.hist-table th { font-size: 14px; padding: 12px 16px; }
+.hist-table td { font-size: 16px; padding: 11px 16px; }
+
+.mgmt-card-hd { padding: 18px 22px; }
+.mgmt-card-title { font-size: 26px; }
+.mgmt-item { padding: 15px 22px; gap: 16px; }
+.mi-color { width: 44px; height: 44px; font-size: 22px; }
+.mi-name { font-size: 20px; }
+.mi-sub { font-size: 14px; }
+.mi-val { font-size: 22px; }
+.ic-btn { font-size: 18px; padding: 6px 10px; }
+
+.btn { font-size: 17px; padding: 11px 22px; border-radius: 12px; }
+.btn-sm { font-size: 15px; padding: 9px 16px; }
+.fab { width: 70px; height: 70px; font-size: 32px; bottom: 36px; right: 48px; }
+
+.modal { max-width: 600px; padding: 32px; border-radius: 22px; }
+.modal h2 { font-size: 28px; margin-bottom: 22px; }
+.fg label { font-size: 14px; margin-bottom: 5px; }
+.fg input, .fg select, .fg textarea { font-size: 18px; padding: 12px 16px; border-radius: 12px; }
+.btn-save-m, .btn-cancel-m { font-size: 18px; padding: 14px; }
+
+.toast { font-size: 18px; padding: 14px 32px; bottom: 36px; }
+#bigNotif { font-size: 26px; padding: 18px 40px; }
+
+/* Focus styles for remote control navigation */
+.tab-btn:focus, .btn:focus, .ic-btn:focus, .fab:focus,
+.sound-btn:focus, .gestor-header:focus, .super-header:focus {
+  outline: 4px solid var(--gold) !important;
+  outline-offset: 2px;
+}
+input:focus, select:focus, textarea:focus {
+  outline: 3px solid var(--gold) !important;
+  border-color: var(--gold) !important;
+}
+
+/* Arena 3 colunas em TV */
+#arenaWrap { gap: 20px; margin-bottom: 26px; grid-template-columns: repeat(3, 1fr); }
+
+</style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+<div id="screenFlash"></div>
+<div id="crownAnim">👑</div>
+<div id="bigNotif"></div>
+<div id="sparks"></div>
+
+<header>
+  <div class="hbadge">🔥 Campanha Ativa</div>
+  <h1>🏆 Ranking de Vendas</h1>
+  <p class="hsub">Meta da Loja: <span id="hGoal">—</span></p>
+  <p class="hcamp" onclick="openTab('config')" id="hCampaign">Campanha — clique para editar</p>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="openTab('overview')">🏬 Visão Geral</button>
+    <button class="tab-btn" onclick="openTab('gestores')">🏢 Gestores</button>
+    <button class="tab-btn" onclick="openTab('ranking')">🏆 Ranking</button>
+    <button class="tab-btn" onclick="openTab('manage')">⚙️ Gerenciar</button>
+    <button class="tab-btn" onclick="openTab('sounds')">🔔 Sons</button>
+    <button class="tab-btn" onclick="openTab('config')">🎯 Config</button>
+  </div>
+
+  <!-- ══ VISÃO GERAL ══ -->
+  <div class="tab-pane active" id="tab-overview">
+    <div class="store-meta">
+      <div class="sm-top">
+        <div><div class="sm-lbl">🎯 Meta Geral da Loja</div><div class="sm-sub">Soma de todas as vendas</div></div>
+        <div class="sm-val">
+          <div class="sm-total" id="storeTotalDisp">R$ 0,00</div>
+          <div class="sm-goal" id="storeGoalDisp">de R$ —</div>
+          <div class="sm-pct" id="storePctDisp">0,0%</div>
+        </div>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="storeBar" style="width:0%"></div></div>
+      <div class="prog-lbs"><span>R$ 0</span><span id="storeGoalRight">🏆</span></div>
+    </div>
+
+    <!-- ARENA 3 cards -->
+    <div class="sec-title">⚡ ARENA DA <span>COMPETIÇÃO</span></div>
+    <div id="arenaWrap" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px"></div>
+
+    <!-- FEED -->
+    <div class="sec-title" style="margin-bottom:10px">📡 ATIVIDADE <span>RECENTE</span></div>
+    <div class="feed-wrap">
+      <div class="feed-hd"><div class="live-dot"></div><span class="feed-hd-title">Últimos lançamentos</span></div>
+      <div id="feedList"></div>
+    </div>
+
+    <!-- HISTÓRICO -->
+    <div class="sec-title" style="margin-bottom:10px">📋 HISTÓRICO <span>COMPLETO</span></div>
+    <div class="hist-wrap">
+      <table class="hist-table">
+        <thead><tr><th>Data</th><th>Nível</th><th>Nome</th><th>Gestor</th><th>Supervisor</th><th>Valor</th><th>Obs</th><th></th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+      <div id="histEmpty" class="empty-mgmt">Nenhum lançamento. Clique em ➕ para começar!</div>
+    </div>
+  </div>
+
+  <!-- ══ GESTORES (hierarquia expansível) ══ -->
+  <div class="tab-pane" id="tab-gestores">
+    <div class="sec-title">🏢 RESULTADO POR <span>GESTOR</span></div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:16px">Clique em um gestor para expandir e ver os supervisores. Clique no supervisor para ver os consultores.</p>
+    <div id="gestoresTree"></div>
+    <div id="gestoresEmpty" class="empty-mgmt" style="display:none">Nenhum gestor cadastrado. Vá em ⚙️ Gerenciar.</div>
+  </div>
+
+  <!-- ══ RANKING GERAL ══ -->
+  <div class="tab-pane" id="tab-ranking">
+    <div class="sec-title">🏆 RANKING <span>GERAL</span></div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:16px">Inclui vendas de gestores, supervisores e consultores — todos competindo juntos.</p>
+    <div class="rank-list" id="rankingList"></div>
+    <div id="rankingEmpty" class="empty-mgmt" style="display:none">Nenhuma venda registrada ainda.</div>
+  </div>
+
+  <!-- ══ GERENCIAR ══ -->
+  <div class="tab-pane" id="tab-manage">
+
+    <!-- GESTORES -->
+    <div class="mgmt-card">
+      <div class="mgmt-card-hd">
+        <div>
+          <div class="mgmt-card-title" style="color:var(--fire)">🏢 GESTORES</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:1px">Cada gestor representa uma loja/área</div>
+        </div>
+        <button class="btn btn-fire btn-sm" onclick="openAddGestor()">➕ Adicionar Gestor</button>
+      </div>
+      <div id="gestorMgmtList"></div>
+      <div id="gestorMgmtEmpty" class="empty-mgmt">Nenhum gestor cadastrado.</div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- SUPERVISORES -->
+    <div class="mgmt-card">
+      <div class="mgmt-card-hd">
+        <div>
+          <div class="mgmt-card-title" style="color:var(--blue)">🎯 SUPERVISORES</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:1px">Vinculados a um gestor</div>
+        </div>
+        <button class="btn btn-blue btn-sm" onclick="openAddSupervisor()">➕ Adicionar Supervisor</button>
+      </div>
+      <div id="superMgmtList"></div>
+      <div id="superMgmtEmpty" class="empty-mgmt">Nenhum supervisor cadastrado.</div>
+    </div>
+
+    <hr class="divider">
+
+    <!-- CONSULTORES -->
+    <div class="mgmt-card">
+      <div class="mgmt-card-hd">
+        <div>
+          <div class="mgmt-card-title" style="color:var(--consult-accent)">👤 CONSULTORES</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:1px">Vinculados a um supervisor</div>
+        </div>
+        <button class="btn btn-green-o btn-sm" onclick="openAddConsultor()">➕ Adicionar Consultor</button>
+      </div>
+      <div id="consultMgmtList"></div>
+      <div id="consultMgmtEmpty" class="empty-mgmt">Nenhum consultor cadastrado.</div>
+    </div>
+
+  </div>
+
+  <!-- ══ SONS ══ -->
+  <div class="tab-pane" id="tab-sounds">
+    <div class="sound-panel">
+      <div class="sound-panel-title">🔔 SONS & EFEITOS</div>
+      <div class="toggle-row" style="margin-bottom:12px">
+        <span class="toggle-lbl">Sons</span>
+        <label class="toggle-sw"><input type="checkbox" id="soundEnabled" checked><div class="toggle-track"></div><div class="toggle-knob"></div></label>
+        <span class="toggle-lbl" style="margin-left:10px">Efeitos visuais</span>
+        <label class="toggle-sw"><input type="checkbox" id="fxEnabled" checked><div class="toggle-track"></div><div class="toggle-knob"></div></label>
+        <span style="font-size:11px;color:var(--muted);margin-left:10px">🔊</span>
+        <input type="range" id="volSlider" min="1" max="100" value="70" style="width:110px;accent-color:var(--gold)">
+        <span id="volLabel" style="font-size:11px;color:var(--gold);min-width:28px">70%</span>
+      </div>
+      <div class="sound-grid" id="soundGrid"></div>
+    </div>
+    <div class="sound-panel">
+      <div class="sound-panel-title" style="font-size:15px;margin-bottom:10px">📋 EVENTOS</div>
+      <table class="hist-table">
+        <thead><tr><th>Evento</th><th>Som</th><th>Visual</th></tr></thead>
+        <tbody>
+          <tr><td>💰 Venda</td><td>🔔 Sino triplo</td><td>Flash + notificação</td></tr>
+          <tr><td>⚡ Ultrapassagem</td><td>🎺 Arpejo</td><td>Flash laranja</td></tr>
+          <tr><td>👑 Novo 1º</td><td>👑 Fanfarra</td><td>Confete + coroa</td></tr>
+          <tr><td>🎉 Meta da loja</td><td>🎉 Fanfarra máxima</td><td>Confete + flash roxo</td></tr>
+          <tr><td>🏆 Meta batida</td><td>🎵 Sino de vitória</td><td>Flash verde</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ CONFIG ══ -->
+  <div class="tab-pane" id="tab-config">
+    <div class="sec-title" style="margin-bottom:12px">🎯 CONFIGURAÇÕES DA <span>CAMPANHA</span></div>
+    <div class="cfg-card" style="margin-bottom:14px">
+      <div class="cfg-lbl">📅 Campanha</div>
+      <div class="frow">
+        <div class="fg"><label>Nome da Campanha</label><input id="cfgName" type="text"></div>
+        <div class="fg"><label>Meta da Loja (R$)</label><input id="cfgGoal" type="text" inputmode="numeric"></div>
+      </div>
+      <button class="btn btn-gold" style="margin-top:6px" onclick="saveCampaign()">💾 Salvar</button>
+    </div>
+    <div class="cfg-card" style="margin-bottom:14px">
+      <div class="cfg-lbl">🏅 Prêmios (Ranking Geral)</div>
+      <div id="prizesEdit"></div>
+      <button class="btn btn-gold" style="margin-top:6px" onclick="savePrizes()">💾 Salvar</button>
+    </div>
+    <div class="cfg-card">
+      <div class="cfg-lbl">🔗 Importar Dados (CSV)</div>
+      <p style="font-size:10px;color:var(--muted);margin-bottom:8px">Colunas: <b style="color:var(--gold)">Nível (G/S/C), Nome, Valor, Data, Obs</b></p>
+      <div class="sync-row">
+        <input type="text" class="sync-url" id="sheetsUrl" placeholder="URL do Google Sheets CSV">
+        <button class="btn btn-gold btn-sm" onclick="syncSheets()">↺ Sync</button>
+        <button class="btn btn-ghost btn-sm" onclick="togglePaste()">📋 CSV</button>
+        <button class="btn btn-ghost btn-sm" style="color:var(--red);border-color:rgba(239,83,80,.25)" onclick="resetAll()">🗑 Resetar</button>
+      </div>
+      <div class="paste-area" id="pasteArea">
+        <textarea id="csvPaste" placeholder="G,Ana,5000000,2026-03-01,gestor&#10;S,Carlos,1500000,2026-03-01,supervisor&#10;C,João,300000,2026-03-01,consultor"></textarea>
+        <button class="btn btn-green-o btn-sm" style="align-self:flex-start" onclick="importPasted()">✅ Importar</button>
+      </div>
+      <div class="sync-status" id="syncStatus"></div>
+    </div>
+  </div>
+</div>
+
+<button class="fab" onclick="openAddSale()" title="Lançar Venda">➕</button>
+
+<!-- ══ MODAL: VENDA ══ -->
+<div class="overlay" id="ovSale">
+  <div class="modal">
+    <button class="btn-close-m" onclick="closeOverlay('ovSale')">✕</button>
+    <h2>➕ LANÇAR VENDA</h2>
+    <div class="fg">
+      <label>Nível da Venda</label>
+      <select id="sLevel" onchange="onSaleLevelChange()">
+        <option value="G">🏢 Gestor (venda própria do gestor)</option>
+        <option value="S">🎯 Supervisor (venda própria do supervisor)</option>
+        <option value="C">👤 Consultor</option>
+      </select>
+    </div>
+    <div class="fg" id="sGestorRow"><label>Gestor</label><select id="sGestor" onchange="onSaleGestorChange()"></select></div>
+    <div class="fg" id="sSuperRow"><label>Supervisor</label><select id="sSuper" onchange="onSaleSuperChange()"></select></div>
+    <div class="fg" id="sConsultRow"><label>Consultor</label><select id="sConsult"></select></div>
+    <div class="frow">
+      <div class="fg"><label>Valor (R$)</label><input type="text" id="sVal" inputmode="numeric" placeholder="150.000,00"></div>
+      <div class="fg"><label>Data</label><input type="date" id="sDate"></div>
+    </div>
+    <div class="fg"><label>Observação (opcional)</label><input type="text" id="sObs" placeholder="Produto, contrato..."></div>
+    <div class="mactions">
+      <button class="btn-cancel-m" onclick="closeOverlay('ovSale')">Cancelar</button>
+      <button class="btn-save-m" onclick="saveSale()">💾 SALVAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: GESTOR ══ -->
+<div class="overlay" id="ovGestor">
+  <div class="modal">
+    <button class="btn-close-m" onclick="closeOverlay('ovGestor')">✕</button>
+    <h2 id="gestorModalTitle">➕ NOVO GESTOR</h2>
+    <input type="hidden" id="gEditId">
+    <div class="frow">
+      <div class="fg"><label>Nome do Gestor</label><input type="text" id="gName" placeholder="Ex: Welen"></div>
+      <div class="fg"><label>Cargo</label><input type="text" id="gRole" placeholder="Gestora, Gerente..."></div>
+    </div>
+    <div class="fg"><label>Meta Própria do Gestor (R$)</label><input type="text" id="gGoal" inputmode="numeric" placeholder="Ex: 2.000.000,00"></div>
+    <div class="fg">
+      <label>Cor</label>
+      <div class="color-swatches" id="gestorSwatches"></div>
+      <input type="hidden" id="gColor">
+    </div>
+    <div class="mactions">
+      <button class="btn-cancel-m" onclick="closeOverlay('ovGestor')">Cancelar</button>
+      <button class="btn-save-m" onclick="saveGestor()">💾 SALVAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: SUPERVISOR ══ -->
+<div class="overlay" id="ovSuper">
+  <div class="modal">
+    <button class="btn-close-m" onclick="closeOverlay('ovSuper')">✕</button>
+    <h2 id="superModalTitle">➕ NOVO SUPERVISOR</h2>
+    <input type="hidden" id="sEditId">
+    <div class="frow">
+      <div class="fg"><label>Nome do Supervisor</label><input type="text" id="supName" placeholder="Ex: Daniel"></div>
+      <div class="fg"><label>Cargo</label><input type="text" id="supRole" placeholder="Supervisor, Coordenador..."></div>
+    </div>
+    <div class="fg"><label>Gestor Responsável</label><select id="supGestor"></select></div>
+    <div class="fg"><label>Meta Própria do Supervisor (R$)</label><input type="text" id="supGoal" inputmode="numeric" placeholder="Ex: 1.000.000,00"></div>
+    <div class="mactions">
+      <button class="btn-cancel-m" onclick="closeOverlay('ovSuper')">Cancelar</button>
+      <button class="btn-save-m" onclick="saveSupervisor()">💾 SALVAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: CONSULTOR ══ -->
+<div class="overlay" id="ovConsult">
+  <div class="modal">
+    <button class="btn-close-m" onclick="closeOverlay('ovConsult')">✕</button>
+    <h2 id="consultModalTitle">➕ NOVO CONSULTOR</h2>
+    <input type="hidden" id="cEditId">
+    <div class="fg"><label>Nome do Consultor</label><input type="text" id="cName" placeholder="Ex: Ana Silva"></div>
+    <div class="fg"><label>Supervisor</label><select id="cSuper" onchange="onConsultSuperChange()"></select></div>
+    <div class="fg"><label>Gestor (preenchido automaticamente)</label><input type="text" id="cGestorDisp" readonly style="color:var(--muted)"></div>
+    <div class="fg"><label>Meta Individual (R$)</label><input type="text" id="cGoal" inputmode="numeric" placeholder="Ex: 500.000,00"></div>
+    <div class="mactions">
+      <button class="btn-cancel-m" onclick="closeOverlay('ovConsult')">Cancelar</button>
+      <button class="btn-save-m" onclick="saveConsultor()">💾 SALVAR</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: CONFIRM DELETE ══ -->
+<div class="overlay" id="ovDel">
+  <div class="modal modal-danger">
+    <button class="btn-close-m" onclick="closeOverlay('ovDel')">✕</button>
+    <h2>🗑 CONFIRMAR EXCLUSÃO</h2>
+    <input type="hidden" id="delType">
+    <input type="hidden" id="delId">
+    <p id="delMsg" style="color:var(--muted);font-size:13px;margin-bottom:10px"></p>
+    <p style="color:var(--red);font-size:11px;background:rgba(239,83,80,.07);border:1px solid rgba(239,83,80,.18);border-radius:9px;padding:9px 11px">⚠️ Esta ação remove todos os dados vinculados e não pode ser desfeita.</p>
+    <div class="mactions">
+      <button class="btn-cancel-m" onclick="closeOverlay('ovDel')">Cancelar</button>
+      <button class="btn-save-m" onclick="confirmDelete()">🗑 EXCLUIR</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════
+// DATA MODEL
+// Gestor → Supervisor → Consultor
+// Sales: { id, level:'G'|'S'|'C', gestorId?, superiorId?, consultorId?, value, date, obs }
+// ════════════════════════════════════════════════
+const SWATCHES=['#FF6B6B','#FF9F43','#FECA57','#48DBFB','#1DD1A1','#54A0FF','#5F27CD','#C8D6E5','#EE5A24','#009432','#0652DD','#9980FA','#FDA7DF','#D980FA','#FFC312','#C4E538'];
+const POS=['🥇','🥈','🥉','4°','5°','6°','7°','8°','9°','10°'];
+
+const DEFAULT={
+  campaign:{name:'Campanha Março 2026',storeGoal:25_000_000},
+  gestores:[
+    {id:'g1',name:'Welen',role:'Gestora',color:'#FECA57',goal:8_000_000},
+    {id:'g2',name:'Isabela',role:'Gestora',color:'#FDA7DF',goal:8_000_000},
+  ],
+  supervisores:[
+    {id:'s1',name:'Daniel',role:'Supervisor',gestorId:'g1',goal:3_000_000},
+    {id:'s2',name:'Patricia',role:'Supervisora',gestorId:'g1',goal:3_000_000},
+    {id:'s3',name:'Luana',role:'Supervisora',gestorId:'g2',goal:3_000_000},
+  ],
+  consultores:[],
+  sales:[],
+  prizes:['Troféu + R$ 5.000','Placa + R$ 2.000','Certificado + R$ 1.000','Reconhecimento','Menção Honrosa'],
+};
+
+function loadData(){try{if(window._rvData)return JSON.parse(JSON.stringify(window._rvData));return JSON.parse(JSON.stringify(DEFAULT))}catch{return JSON.parse(JSON.stringify(DEFAULT))}}
+function save(){try{window._rvData=JSON.parse(JSON.stringify(D))}catch(e){}}
+let D=loadData();
+
+// ─── COMPUTED ───
+function salesOf(level,id){
+  return D.sales.filter(s=>{
+    if(level==='G') return s.level==='G'&&s.gestorId===id;
+    if(level==='S') return s.level==='S'&&s.superiorId===id;
+    if(level==='C') return s.level==='C'&&s.consultorId===id;
+    return false;
+  }).reduce((a,s)=>a+s.value,0);
+}
+
+// Total consolidado do gestor = próprias + supervisores dele + consultores deles
+function gestorTotal(gid){
+  const proprias=salesOf('G',gid);
+  const sups=D.supervisores.filter(s=>s.gestorId===gid);
+  const supTotal=sups.reduce((a,s)=>a+salesOf('S',s.id),0);
+  const consultTotal=D.consultores.filter(c=>{
+    const sup=D.supervisores.find(s=>s.id===c.superiorId);
+    return sup&&sup.gestorId===gid;
+  }).reduce((a,c)=>a+salesOf('C',c.id),0);
+  return proprias+supTotal+consultTotal;
+}
+
+// Total consolidado do supervisor = próprias + consultores dele
+function superTotal(sid){
+  const proprias=salesOf('S',sid);
+  const consultTotal=D.consultores.filter(c=>c.superiorId===sid).reduce((a,c)=>a+salesOf('C',c.id),0);
+  return proprias+consultTotal;
+}
+
+function storeTotal(){return D.sales.reduce((a,s)=>a+s.value,0)}
+
+// Ranking geral: cada pessoa com seu total de vendas PRÓPRIAS apenas (para ranking individual)
+function buildRanking(){
+  const list=[];
+  D.gestores.forEach(g=>{
+    const own=salesOf('G',g.id);
+    list.push({id:g.id,level:'G',name:g.name,role:g.role,color:g.color,goal:g.goal,own,consolidated:gestorTotal(g.id)});
+  });
+  D.supervisores.forEach(s=>{
+    const g=D.gestores.find(x=>x.id===s.gestorId);
+    const own=salesOf('S',s.id);
+    list.push({id:s.id,level:'S',name:s.name,role:s.role,color:g?.color||'#4FC3F7',gestorName:g?.name,goal:s.goal,own,consolidated:superTotal(s.id)});
+  });
+  D.consultores.forEach(c=>{
+    const sup=D.supervisores.find(x=>x.id===c.superiorId);
+    const gest=sup?D.gestores.find(x=>x.id===sup.gestorId):null;
+    const own=salesOf('C',c.id);
+    list.push({id:c.id,level:'C',name:c.name,role:'Consultor',color:gest?.color||'#A5D6A7',superName:sup?.name,gestorName:gest?.name,goal:c.goal,own,consolidated:own});
+  });
+  return list.sort((a,b)=>b.own-a.own);
+}
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function fmt(n){if(!n)return 'R$ 0';if(n>=1e6)return 'R$ '+(n/1e6).toFixed(2).replace('.',',')+' Mi';if(n>=1e3)return 'R$ '+(n/1e3).toFixed(1).replace('.',',')+' K';return 'R$ '+n.toLocaleString('pt-BR')}
+function fmtFull(n){return 'R$ '+Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function parseMoney(s){return parseFloat((s||'').replace(/\./g,'').replace(',','.'))||0}
+
+function maskMoney(el){
+  if(!el)return;
+  el.addEventListener('input',e=>{
+    let v=e.target.value.replace(/\D/g,'');
+    if(!v){e.target.value='';return;}
+    v=(Number(v)/100).toFixed(2).replace('.',',').replace(/(\d)(?=(\d{3})+(?!\d))/g,'$1.');
+    e.target.value=v;
+  });
+}
+['sVal','gGoal','supGoal','cGoal','cfgGoal'].forEach(id=>maskMoney(document.getElementById(id)));
+
+// ════════════════════════════════════════════════
+// SOUND ENGINE
+// ════════════════════════════════════════════════
+const SOUNDS={sale:{icon:'🔔',name:'Venda',desc:'Sino triplo'},cancel:{icon:'📉',name:'Cancelamento',desc:'Tom descendente'},overtake:{icon:'⚡',name:'Ultrapassagem',desc:'Arpejo'},newLeader:{icon:'👑',name:'Novo 1º Lugar',desc:'Fanfarra'},goalStore:{icon:'🎉',name:'Meta da Loja',desc:'Fanfarra máxima'},goalAny:{icon:'🏆',name:'Meta Batida',desc:'Sino de vitória'}};
+function gv(){return(document.getElementById('volSlider')?.value||70)/100*.4}
+function pn(ctx,f,d,dur,v,t='sine'){const o=ctx.createOscillator(),g=ctx.createGain(),ct=ctx.currentTime+d;o.type=t;o.frequency.setValueAtTime(f,ct);g.gain.setValueAtTime(0,ct);g.gain.linearRampToValueAtTime(v,ct+.01);g.gain.exponentialRampToValueAtTime(.001,ct+dur);o.connect(g);g.connect(ctx.destination);o.start(ct);o.stop(ct+dur)}
+function playSound(type){
+  if(!document.getElementById('soundEnabled')?.checked)return;
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)(),v=gv();
+    if(type==='sale')[[1318.5,0,1.4],[1567.9,.12,1.2],[2093,.26,1.8]].forEach(([f,d,dur])=>pn(ctx,f,d,dur,v));
+    else if(type==='cancel')[[440,0,.25],[370,.15,.25],[311,.3,.45]].forEach(([f,d,dur])=>pn(ctx,f,d,dur,v*.6,'sawtooth'));
+    else if(type==='overtake')[[523,0,.12],[659,.07,.12],[784,.14,.12],[988,.21,.15],[1319,.29,.35]].forEach(([f,d,dur])=>pn(ctx,f,d,dur,v));
+    else if(type==='newLeader'){[[784,0,.12],[784,.11,.12],[784,.22,.12],[1047,.33,.45],[988,.68,.12],[1047,.8,.7]].forEach(([f,d,dur])=>pn(ctx,f,d,dur,v));[[523,0,.12],[523,.11,.12],[523,.22,.12],[659,.33,.45],[622,.68,.12],[659,.8,.7]].forEach(([f,d,dur])=>pn(ctx,f,d,dur,v*.6));}
+    else if(type==='goalStore'){[[523,0,.15],[659,.1,.15],[784,.2,.15],[1047,.3,.3],[1319,.72,1.0],[1047,.9,.5],[1319,1.1,.8]].forEach(([f,d,dur])=>pn(ctx,f,d,dur,v));[[261,.0,.5],[329,.1,.5],[392,.2,.5]].forEach(([f,d,dur])=>pn(ctx,f,d,dur,v*.5,'triangle'));}
+    else if(type==='goalAny')[[1047,0,.2],[1319,.12,.2],[1568,.24,.4]].forEach(([f,d,dur])=>pn(ctx,f,d,dur,v));
+    setTimeout(()=>ctx.close(),5000);
+  }catch(e){}
+}
+
+// ════════════════════════════════════════════════
+// VISUAL FX
+// ════════════════════════════════════════════════
+function fxOn(){return document.getElementById('fxEnabled')?.checked!==false}
+function launchConfetti(n=200,ms=4500){
+  if(!fxOn())return;const cv=document.getElementById('confettiCanvas');cv.style.display='block';cv.width=window.innerWidth;cv.height=window.innerHeight;
+  const c=cv.getContext('2d'),cols=['#FFD700','#FF6B00','#00C853','#4FC3F7','#CE93D8','#EF5350','#FFF0A0'];
+  const ps=Array.from({length:n},()=>({x:Math.random()*cv.width,y:-20,w:Math.random()*9+3,h:Math.random()*4+2,c:cols[~~(Math.random()*cols.length)],vx:(Math.random()-.5)*5,vy:Math.random()*3+1.5,rot:Math.random()*360,rv:(Math.random()-.5)*12,op:1}));
+  const s=Date.now();
+  function f(){const e=Date.now()-s;c.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.rot+=p.rv;if(e>ms-1200)p.op=Math.max(0,p.op-.014);c.save();c.globalAlpha=p.op;c.translate(p.x,p.y);c.rotate(p.rot*Math.PI/180);c.fillStyle=p.c;c.fillRect(-p.w/2,-p.h/2,p.w,p.h);c.restore();});if(e<ms+400)requestAnimationFrame(f);else cv.style.display='none';}f();
+}
+function flash(color,dur=800){if(!fxOn())return;const e=document.getElementById('screenFlash');e.style.cssText=`background:${color};opacity:1;display:block;transition:none`;requestAnimationFrame(()=>{e.style.transition=`opacity ${dur}ms ease`;e.style.opacity='0';setTimeout(()=>e.style.display='none',dur+50)});}
+function crown(){if(!fxOn())return;const e=document.getElementById('crownAnim');e.style.display='block';e.style.animation='none';requestAnimationFrame(()=>e.style.animation='crownPop .6s cubic-bezier(.34,1.56,.64,1) both');setTimeout(()=>{e.style.transition='opacity 1s';e.style.opacity='0';setTimeout(()=>{e.style.display='none';e.style.opacity='1';e.style.transition='';},1000);},2500);}
+let bnt;
+function bigNotif(txt,type='sale'){const e=document.getElementById('bigNotif');e.className='type-'+type;e.textContent=txt;e.classList.add('show');clearTimeout(bnt);bnt=setTimeout(()=>e.classList.remove('show'),3600);}
+function floatVal(txt){if(!fxOn())return;const e=document.createElement('div');e.style.cssText=`position:fixed;bottom:90px;right:28px;font-family:'Arial Black','Arial',Impact,sans-serif;font-size:20px;color:var(--gold);z-index:300;pointer-events:none;animation:fup 1.8s ease forwards`;e.textContent='+'+txt;document.body.appendChild(e);const s=document.createElement('style');s.textContent='@keyframes fup{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-70px);opacity:0}}';document.head.appendChild(s);setTimeout(()=>{e.remove();s.remove();},1900);}
+
+// ════════════════════════════════════════════════
+// EVENT DETECTION
+// ════════════════════════════════════════════════
+let prevRanking=[],prevStoreTotal=0;
+function snapshot(){prevRanking=buildRanking().map(r=>r.id);prevStoreTotal=storeTotal();}
+function checkEvents(val){
+  const nr=buildRanking(),ns=storeTotal(),goal=D.campaign.storeGoal;
+  // new leader?
+  if(prevRanking.length>0&&nr[0]&&nr[0].own>0&&nr[0].id!==prevRanking[0]){
+    playSound('newLeader');launchConfetti(220,4500);crown();flash('rgba(255,215,0,.15)');bigNotif('👑 '+nr[0].name+' ASSUMIU O 1º LUGAR!','leader');return;
+  }
+  // overtake pos 2-5?
+  let ot=false;
+  for(let i=1;i<Math.min(nr.length,6);i++){
+    const prev=prevRanking.indexOf(nr[i].id);
+    if(prev>i&&nr[i].own>0){playSound('overtake');flash('rgba(255,107,0,.12)');bigNotif('⚡ '+nr[i].name+' SUBIU PARA O '+(i+1)+'° LUGAR!','overtake');ot=true;break;}
+  }
+  // store goal?
+  if(prevStoreTotal<goal&&ns>=goal){playSound('goalStore');launchConfetti(300,6000);flash('rgba(170,0,255,.15)',1400);bigNotif('🎉 META DA LOJA BATIDA!','goal');return;}
+  if(!ot)bigNotif('💰 VENDA DE '+fmt(val),'sale');
+}
+
+// ════════════════════════════════════════════════
+// RENDER
+// ════════════════════════════════════════════════
+function render(){
+  renderHeader();renderStoreMeta();renderArena();renderFeed();renderHistory();
+  renderGestoresTree();renderRanking();renderManage();
+}
+
+function renderHeader(){
+  const g=D.campaign.storeGoal;
+  document.getElementById('hGoal').textContent=fmtFull(g);
+  document.getElementById('hCampaign').textContent=D.campaign.name+' — clique para editar';
+  document.getElementById('cfgName').value=D.campaign.name;
+  document.getElementById('storeGoalDisp').textContent='de '+fmtFull(g);
+  document.getElementById('storeGoalRight').textContent=fmtFull(g)+' 🏆';
+}
+function renderStoreMeta(){
+  const t=storeTotal(),g=D.campaign.storeGoal,p=Math.min(t/g*100,100);
+  document.getElementById('storeTotalDisp').textContent=fmtFull(t);
+  document.getElementById('storePctDisp').textContent=p.toFixed(1)+'%';
+  document.getElementById('storeBar').style.width=p+'%';
+}
+function renderArena(){
+  const el=document.getElementById('arenaWrap');el.innerHTML='';
+  const glist=D.gestores.map(g=>({...g,total:gestorTotal(g.id)})).sort((a,b)=>b.total-a.total);
+  const top=glist[0],second=glist[1],total=storeTotal(),goal=D.campaign.storeGoal;
+  // Card 1 - leader
+  const c1=document.createElement('div');c1.className='store-meta';c1.style.marginBottom='0';
+  c1.innerHTML=`<div class="sm-top"><div><div class="sm-lbl" style="color:${top?.color||'var(--gold)'}">👑 LÍDER</div></div></div><div class="arena-main" style="font-family:'Arial Black','Arial',Impact,sans-serif;font-size:22px;color:${top?.color||'var(--gold)'};line-height:1.1">${top?.name||'—'}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${top?fmt(top.total)+' consolidado':''}</div>`;
+  el.appendChild(c1);
+  // Card 2 - gap
+  const gap=top&&second?top.total-second.total:0;
+  const c2=document.createElement('div');c2.className='store-meta';c2.style.marginBottom='0';
+  c2.innerHTML=`<div class="sm-top"><div><div class="sm-lbl" style="color:var(--fire)">⚡ VANTAGEM</div></div></div><div style="font-family:'Arial Black','Arial',Impact,sans-serif;font-size:22px;color:var(--fire);line-height:1.1">${second?fmt(gap):'—'}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${second?second.name+' em 2° lugar':''}</div>`;
+  el.appendChild(c2);
+  // Card 3 - progress
+  const pct=Math.min(total/goal*100,100);
+  const c3=document.createElement('div');c3.className='store-meta';c3.style.marginBottom='0';
+  c3.innerHTML=`<div class="sm-top"><div><div class="sm-lbl">🎯 LOJA</div></div></div><div style="font-family:'Arial Black','Arial',Impact,sans-serif;font-size:22px;color:var(--gold);line-height:1.1">${pct.toFixed(1)}%</div><div style="font-size:11px;color:var(--muted);margin-top:2px">faltam ${fmt(Math.max(0,goal-total))}</div>`;
+  el.appendChild(c3);
+}
+
+function renderGestoresTree(){
+  const el=document.getElementById('gestoresTree'),emp=document.getElementById('gestoresEmpty');
+  el.innerHTML='';
+  if(!D.gestores.length){emp.style.display='block';el.style.display='none';return;}
+  emp.style.display='none';el.style.display='block';
+
+  D.gestores.forEach(g=>{
+    const gTotal=gestorTotal(g.id),gOwn=salesOf('G',g.id),gPct=Math.min(gTotal/(g.goal||1)*100,100);
+    const sups=D.supervisores.filter(s=>s.gestorId===g.id);
+
+    const block=document.createElement('div');block.className='gestor-block';
+    block.style.setProperty('--gc',g.color);
+
+    // header
+    const hd=document.createElement('div');hd.className='gestor-header';
+    hd.innerHTML=`
+      <div class="gh-icon" style="background:${g.color}22;border-color:${g.color}44"><span style="font-size:18px">🏢</span></div>
+      <div class="gh-info">
+        <div class="gh-name" style="color:${g.color}">${g.name}</div>
+        <div class="gh-meta">${g.role} · ${sups.length} supervisor${sups.length!==1?'es':''} · próprio: ${fmt(gOwn)}</div>
+      </div>
+      <div class="gh-stats">
+        <div class="gh-stat"><div class="gh-stat-lbl">Consolidado</div><div class="gh-stat-val" style="color:${g.color}">${fmt(gTotal)}</div></div>
+        <div class="gh-stat"><div class="gh-stat-lbl">Meta</div><div class="gh-stat-val" style="color:var(--muted)">${fmt(g.goal||0)}</div></div>
+        <div class="gh-stat"><div class="gh-stat-lbl">%</div><div class="gh-stat-val" style="color:var(--fire)">${gPct.toFixed(1)}%</div></div>
+      </div>
+      <div class="gh-arrow">▼</div>`;
+    // progress bar
+    const pb=document.createElement('div');pb.className='gh-prog';
+    pb.innerHTML=`<div class="gh-prog-fill" style="width:${gPct}%;background:${g.color}"></div>`;
+
+    // body (supervisores)
+    const body=document.createElement('div');body.className='gestor-body';
+
+    if(!sups.length){
+      body.innerHTML='<div class="empty-consult" style="padding:14px 20px">Nenhum supervisor vinculado a este gestor.</div>';
+    } else {
+      sups.forEach(s=>{
+        const sTotal=superTotal(s.id),sOwn=salesOf('S',s.id),sPct=Math.min(sTotal/(s.goal||1)*100,100);
+        const consList=D.consultores.filter(c=>c.superiorId===s.id);
+
+        const sb=document.createElement('div');sb.className='super-block';
+
+        const shd=document.createElement('div');shd.className='super-header';
+        shd.innerHTML=`
+          <div class="sh-dot" style="background:${g.color}"></div>
+          <div class="sh-info">
+            <div class="sh-name">${s.name}</div>
+            <div class="sh-meta">${s.role} · ${consList.length} consultor${consList.length!==1?'es':''} · próprio: ${fmt(sOwn)}</div>
+          </div>
+          <div class="sh-stats">
+            <div class="sh-stat"><div class="sh-stat-lbl">Consolidado</div><div class="sh-stat-val">${fmt(sTotal)}</div></div>
+            <div class="sh-stat"><div class="sh-stat-lbl">Meta</div><div class="sh-stat-val" style="color:var(--muted)">${fmt(s.goal||0)}</div></div>
+            <div class="sh-stat"><div class="sh-stat-lbl">%</div><div class="sh-stat-val" style="color:var(--fire)">${sPct.toFixed(1)}%</div></div>
+          </div>
+          <div class="sh-arrow">▼</div>`;
+
+        // consultores body
+        const cb=document.createElement('div');cb.className='consult-body';
+        if(!consList.length){
+          cb.innerHTML='<div class="empty-consult">Nenhum consultor vinculado a este supervisor.</div>';
+        } else {
+          const maxC=Math.max(...consList.map(c=>salesOf('C',c.id)),1);
+          consList.sort((a,b)=>salesOf('C',b.id)-salesOf('C',a.id)).forEach((c,i)=>{
+            const cv=salesOf('C',c.id),cpct=Math.min(cv/(c.goal||1)*100,100),bw=cv/maxC*100;
+            const row=document.createElement('div');row.className='consult-row';
+            row.innerHTML=`<div class="cr-pos">${i+1}°</div><div class="cr-name">${c.name}</div><div class="cr-bar-wrap"><div class="cr-bar-fill" style="width:${bw}%"></div></div><div class="cr-val">${fmt(cv)}</div><div class="cr-pct">${cpct.toFixed(0)}%</div>`;
+            cb.appendChild(row);
+          });
+        }
+
+        shd.onclick=()=>{shd.classList.toggle('open');cb.classList.toggle('open');};
+        sb.appendChild(shd);sb.appendChild(cb);
+        body.appendChild(sb);
+      });
+    }
+
+    hd.onclick=()=>{hd.classList.toggle('open');body.classList.toggle('open');};
+    block.appendChild(hd);block.appendChild(pb);block.appendChild(body);
+    el.appendChild(block);
+  });
+}
+
+function renderRanking(){
+  const el=document.getElementById('rankingList'),emp=document.getElementById('rankingEmpty');
+  const list=buildRanking();
+  el.innerHTML='';
+  const hasAny=list.some(r=>r.own>0);
+  if(!list.length||!hasAny){emp.style.display='block';el.style.display='none';return;}
+  emp.style.display='none';el.style.display='flex';
+  const maxVal=list[0]?.own||1;
+  list.forEach((r,i)=>{
+    const pctBar=r.own/maxVal*100;
+    const posClass=i===0?'p1':i===1?'p2':i===2?'p3':'pn';
+    const posIcon=i<3?POS[i]:POS[i]||`${i+1}°`;
+    const lvlIcon=r.level==='G'?'🏢':r.level==='S'?'🎯':'👤';
+    const lvlLabel=r.level==='G'?'Gestor':r.level==='S'?'Supervisor':'Consultor';
+    const lvlClass=r.level==='G'?'lvl-g':r.level==='S'?'lvl-s':'lvl-c';
+    const sub=r.level==='G'?r.role:r.level==='S'?`${r.role} · ${r.gestorName||''}`:r.superName?`${r.superName} → ${r.gestorName||''}`:'';
+
+    const item=document.createElement('div');
+    item.className='rank-item'+(i<3?' pos-'+(i+1):'');
+    item.style.setProperty('--rc',r.color||'rgba(255,255,255,.1)');
+    item.innerHTML=`
+      <div class="ri-pos ${posClass}">${posIcon}</div>
+      <div class="ri-icon">${lvlIcon}</div>
+      <div class="ri-info">
+        <div class="ri-name" style="color:${r.color||'var(--text)'}">${r.name}</div>
+        <div class="ri-sub">
+          <span class="lvl-badge ${lvlClass}">${lvlLabel}</span>
+          <span>${sub}</span>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="ri-val" style="color:${r.color||'var(--gold)'}">${fmt(r.own)}</div>
+        <div style="font-size:9px;color:var(--muted)">consolidado: ${fmt(r.consolidated)}</div>
+      </div>
+      <div class="ri-bar"><div class="ri-bar-fill" style="width:${pctBar}%"></div></div>`;
+    el.appendChild(item);
+  });
+}
+
+function renderFeed(){
+  const el=document.getElementById('feedList');
+  const sorted=[...D.sales].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,15);
+  if(!sorted.length){el.innerHTML='<div class="feed-empty">Nenhum lançamento ainda.</div>';return;}
+  el.innerHTML='';
+  sorted.forEach(s=>{
+    const name=getEntityName(s);
+    const color=getEntityColor(s);
+    const lvlIcon=s.level==='G'?'🏢':s.level==='S'?'🎯':'👤';
+    const lvlClass=s.level==='G'?'lvl-g':s.level==='S'?'lvl-s':'lvl-c';
+    const item=document.createElement('div');item.className='feed-item';
+    item.innerHTML=`<div class="fi-dot" style="background:${color}"></div><span class="fi-lvl lvl-badge ${lvlClass}">${lvlIcon}</span><div class="fi-name" style="color:${color}">${name}</div><div class="fi-val">${fmt(s.value)}</div><div class="fi-date">${s.date}</div>`;
+    el.appendChild(item);
+  });
+}
+
+function renderHistory(){
+  const tbody=document.getElementById('histBody'),emp=document.getElementById('histEmpty');
+  const sorted=[...D.sales].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  tbody.innerHTML='';emp.style.display=sorted.length?'none':'block';
+  sorted.forEach(s=>{
+    const name=getEntityName(s),color=getEntityColor(s);
+    const lvl=s.level==='G'?'🏢 Gestor':s.level==='S'?'🎯 Supervisor':'👤 Consultor';
+    const g=s.gestorId?D.gestores.find(x=>x.id===s.gestorId):null;
+    const sup=s.superiorId?D.supervisores.find(x=>x.id===s.superiorId):null;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="color:var(--muted)">${s.date}</td><td style="font-size:10px;color:var(--muted)">${lvl}</td><td style="color:${color};font-weight:600">${name}</td><td style="font-size:11px;color:var(--muted)">${g?.name||'—'}</td><td style="font-size:11px;color:var(--muted)">${sup?.name||'—'}</td><td style="color:var(--gold);font-weight:700">${fmtFull(s.value)}</td><td style="font-size:10px;color:var(--muted)">${s.obs||'—'}</td><td><button class="ic-btn del" onclick="deleteSale('${s.id}')">🗑</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderManage(){
+  // GESTORES
+  const gel=document.getElementById('gestorMgmtList'),gemp=document.getElementById('gestorMgmtEmpty');
+  gel.innerHTML='';gemp.style.display=D.gestores.length?'none':'block';
+  D.gestores.forEach(g=>{
+    const total=gestorTotal(g.id),supCount=D.supervisores.filter(s=>s.gestorId===g.id).length;
+    const item=document.createElement('div');item.className='mgmt-item';
+    item.innerHTML=`<div class="mi-color" style="background:${g.color}22;border:2px solid ${g.color}44"><span>🏢</span></div><div class="mi-info"><div class="mi-name" style="color:${g.color}">${g.name}</div><div class="mi-sub">${g.role} · ${supCount} supervisor${supCount!==1?'es':''} · Meta: ${fmt(g.goal||0)}</div></div><div class="mi-val">${fmt(total)}</div><div class="mi-actions"><button class="ic-btn edit" onclick="openEditGestor('${g.id}')">✏️</button><button class="ic-btn del" onclick="askDelete('G','${g.id}','${g.name}')">🗑</button></div>`;
+    gel.appendChild(item);
+  });
+
+  // SUPERVISORES
+  const sel=document.getElementById('superMgmtList'),semp=document.getElementById('superMgmtEmpty');
+  sel.innerHTML='';semp.style.display=D.supervisores.length?'none':'block';
+  D.supervisores.forEach(s=>{
+    const g=D.gestores.find(x=>x.id===s.gestorId);
+    const total=superTotal(s.id),cCount=D.consultores.filter(c=>c.superiorId===s.id).length;
+    const item=document.createElement('div');item.className='mgmt-item';
+    item.innerHTML=`<div class="mi-color" style="background:rgba(79,195,247,.1);border:2px solid rgba(79,195,247,.25)"><span>🎯</span></div><div class="mi-info"><div class="mi-name" style="color:var(--blue)">${s.name}</div><div class="mi-sub">${s.role} · Gestor: <span style="color:${g?.color||'#aaa'}">${g?.name||'—'}</span> · ${cCount} consultor${cCount!==1?'es':''} · Meta: ${fmt(s.goal||0)}</div></div><div class="mi-val" style="color:var(--blue)">${fmt(total)}</div><div class="mi-actions"><button class="ic-btn edit" onclick="openEditSupervisor('${s.id}')">✏️</button><button class="ic-btn del" onclick="askDelete('S','${s.id}','${s.name}')">🗑</button></div>`;
+    sel.appendChild(item);
+  });
+
+  // CONSULTORES
+  const cel=document.getElementById('consultMgmtList'),cemp=document.getElementById('consultMgmtEmpty');
+  cel.innerHTML='';cemp.style.display=D.consultores.length?'none':'block';
+  D.consultores.forEach(c=>{
+    const sup=D.supervisores.find(x=>x.id===c.superiorId),gest=sup?D.gestores.find(x=>x.id===sup.gestorId):null;
+    const total=salesOf('C',c.id);
+    const item=document.createElement('div');item.className='mgmt-item';
+    item.innerHTML=`<div class="mi-color" style="background:rgba(165,214,167,.08);border:2px solid rgba(165,214,167,.2)"><span>👤</span></div><div class="mi-info"><div class="mi-name" style="color:var(--consult-accent)">${c.name}</div><div class="mi-sub">Supervisor: <span style="color:var(--blue)">${sup?.name||'—'}</span> · Gestor: <span style="color:${gest?.color||'#aaa'}">${gest?.name||'—'}</span> · Meta: ${fmt(c.goal||0)}</div></div><div class="mi-val" style="color:var(--consult-accent)">${fmt(total)}</div><div class="mi-actions"><button class="ic-btn edit" onclick="openEditConsultor('${c.id}')">✏️</button><button class="ic-btn del" onclick="askDelete('C','${c.id}','${c.name}')">🗑</button></div>`;
+    cel.appendChild(item);
+  });
+}
+
+function renderSoundGrid(){
+  const g=document.getElementById('soundGrid');g.innerHTML='';
+  Object.entries(SOUNDS).forEach(([k,s])=>{const b=document.createElement('button');b.className='sound-btn';b.innerHTML=`<span class="sb-icon">${s.icon}</span><span class="sb-name">${s.name}</span><span class="sb-desc">${s.desc}</span>`;b.onclick=()=>playSound(k);g.appendChild(b);});
+}
+
+function renderConfig(){
+  const pe=document.getElementById('prizesEdit');pe.innerHTML='';
+  ['🥇','🥈','🥉','4°','5°'].forEach((p,i)=>{
+    const r=document.createElement('div');r.className='award-row';
+    r.innerHTML=`<div class="award-row-title">${p} <span>${i+1}° LUGAR</span></div><div class="fg" style="margin:0"><input type="text" id="prize${i}" value="${D.prizes[i]||''}"></div>`;
+    pe.appendChild(r);
+  });
+}
+
+// ════════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════════
+function getEntityName(s){
+  if(s.level==='G'){const g=D.gestores.find(x=>x.id===s.gestorId);return g?.name||'—';}
+  if(s.level==='S'){const sv=D.supervisores.find(x=>x.id===s.superiorId);return sv?.name||'—';}
+  const c=D.consultores.find(x=>x.id===s.consultorId);return c?.name||'—';
+}
+function getEntityColor(s){
+  if(s.level==='G'){const g=D.gestores.find(x=>x.id===s.gestorId);return g?.color||'var(--fire)';}
+  if(s.level==='S'){const sv=D.supervisores.find(x=>x.id===s.superiorId);const g=sv?D.gestores.find(x=>x.id===sv.gestorId):null;return g?.color||'var(--blue)';}
+  const c=D.consultores.find(x=>x.id===s.consultorId);const sv=c?D.supervisores.find(x=>x.id===c.superiorId):null;const g=sv?D.gestores.find(x=>x.id===sv.gestorId):null;return g?.color||'var(--consult-accent)';
+}
+
+// ════════════════════════════════════════════════
+// OVERLAYS
+// ════════════════════════════════════════════════
+function openOverlay(id){document.getElementById(id).classList.add('open')}
+function closeOverlay(id){document.getElementById(id).classList.remove('open')}
+window.addEventListener('click',e=>{
+  ['ovSale','ovGestor','ovSuper','ovConsult','ovDel'].forEach(id=>{if(e.target===document.getElementById(id))closeOverlay(id);});
+});
+
+// ── VENDA ──
+function onSaleLevelChange(){
+  const lv=document.getElementById('sLevel').value;
+  document.getElementById('sGestorRow').style.display=lv==='G'?'block':'none';
+  document.getElementById('sSuperRow').style.display=lv==='S'?'block':'none';
+  document.getElementById('sConsultRow').style.display=lv==='C'?'block':'none';
+  // also populate supervisor when level G to know which gestor
+  if(lv==='G'){
+    const sg=document.getElementById('sGestor');sg.innerHTML='';
+    D.gestores.forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.name+' ('+g.role+')';sg.appendChild(o);});
+  }
+  if(lv==='S'){
+    const ss=document.getElementById('sSuper');ss.innerHTML='';
+    D.supervisores.forEach(s=>{const g=D.gestores.find(x=>x.id===s.gestorId);const o=document.createElement('option');o.value=s.id;o.textContent=s.name+' → '+(g?.name||'?');ss.appendChild(o);});
+  }
+  if(lv==='C'){
+    const sc=document.getElementById('sConsult');sc.innerHTML='';
+    D.consultores.forEach(c=>{const s=D.supervisores.find(x=>x.id===c.superiorId);const g=s?D.gestores.find(x=>x.id===s.gestorId):null;const o=document.createElement('option');o.value=c.id;o.textContent=c.name+(s?' → '+s.name:'')+(g?' → '+g.name:'');sc.appendChild(o);});
+    if(!D.consultores.length)sc.innerHTML='<option value="">Nenhum consultor cadastrado</option>';
+  }
+}
+function onSaleGestorChange(){}
+function onSaleSuperChange(){}
+
+function openAddSale(){
+  document.getElementById('sVal').value='';document.getElementById('sObs').value='';
+  document.getElementById('sDate').value=new Date().toISOString().split('T')[0];
+  document.getElementById('sLevel').value='C';
+  onSaleLevelChange();
+  openOverlay('ovSale');
+}
+function saveSale(){
+  const lv=document.getElementById('sLevel').value;
+  const value=parseMoney(document.getElementById('sVal').value);
+  const date=document.getElementById('sDate').value;
+  const obs=document.getElementById('sObs').value.trim();
+  if(!value||value<=0){showToast('⚠️ Informe um valor válido.','#D32F2F');return;}
+  let sale={id:uid(),level:lv,value,date,obs};
+  if(lv==='G'){
+    const gid=document.getElementById('sGestor').value;
+    if(!gid){showToast('⚠️ Selecione o gestor.','#D32F2F');return;}
+    sale.gestorId=gid;
+  } else if(lv==='S'){
+    const sid=document.getElementById('sSuper').value;
+    if(!sid){showToast('⚠️ Selecione o supervisor.','#D32F2F');return;}
+    const sup=D.supervisores.find(x=>x.id===sid);
+    sale.superiorId=sid;sale.gestorId=sup?.gestorId||null;
+  } else {
+    const cid=document.getElementById('sConsult').value;
+    if(!cid){showToast('⚠️ Selecione o consultor.','#D32F2F');return;}
+    const con=D.consultores.find(x=>x.id===cid);
+    const sup=con?D.supervisores.find(x=>x.id===con.superiorId):null;
+    sale.consultorId=cid;sale.superiorId=con?.superiorId||null;sale.gestorId=sup?.gestorId||null;
+  }
+  snapshot();
+  D.sales.push(sale);
+  save();closeOverlay('ovSale');
+  render();floatVal(fmt(value));playSound('sale');checkEvents(value);
+}
+function deleteSale(id){
+  // TV: skip confirm
+  
+  D.sales=D.sales.filter(s=>s.id!==id);
+  save();render();playSound('cancel');bigNotif('🗑 Venda removida','cancel');showToast('🗑 Removido.');
+}
+
+// ── GESTOR ──
+function buildSwatches(elId,selected){
+  const w=document.getElementById(elId);w.innerHTML='';
+  SWATCHES.forEach(c=>{const s=document.createElement('div');s.className='swatch'+(c===selected?' selected':'');s.style.background=c;s.onclick=()=>{w.querySelectorAll('.swatch').forEach(x=>x.classList.remove('selected'));s.classList.add('selected');const hid=elId==='gestorSwatches'?'gColor':'';if(hid)document.getElementById(hid).value=c;};w.appendChild(s);});
+  const hid=elId==='gestorSwatches'?'gColor':'';if(hid)document.getElementById(hid).value=selected||SWATCHES[0];
+}
+function openAddGestor(){
+  document.getElementById('gestorModalTitle').textContent='➕ NOVO GESTOR';
+  document.getElementById('gEditId').value='';document.getElementById('gName').value='';document.getElementById('gRole').value='Gestor(a)';document.getElementById('gGoal').value='';
+  buildSwatches('gestorSwatches',SWATCHES[D.gestores.length%SWATCHES.length]);
+  openOverlay('ovGestor');
+}
+function openEditGestor(id){
+  const g=D.gestores.find(x=>x.id===id);if(!g)return;
+  document.getElementById('gestorModalTitle').textContent='✏️ EDITAR GESTOR';
+  document.getElementById('gEditId').value=id;document.getElementById('gName').value=g.name;document.getElementById('gRole').value=g.role;
+  const gv2=g.goal?(g.goal/100).toFixed(2).replace('.',',').replace(/(\d)(?=(\d{3})+(?!\d))/g,'$1.'):'';
+  document.getElementById('gGoal').value=gv2;
+  buildSwatches('gestorSwatches',g.color);
+  openOverlay('ovGestor');
+}
+function saveGestor(){
+  const id=document.getElementById('gEditId').value,name=document.getElementById('gName').value.trim(),role=document.getElementById('gRole').value.trim();
+  const goal=parseMoney(document.getElementById('gGoal').value),color=document.getElementById('gColor').value||SWATCHES[0];
+  if(!name){showToast('⚠️ Informe o nome.','#D32F2F');return;}
+  if(id){const g=D.gestores.find(x=>x.id===id);if(g){g.name=name;g.role=role;g.goal=goal;g.color=color;}showToast('✅ Gestor atualizado!');}
+  else{D.gestores.push({id:uid(),name,role,color,goal});showToast('✅ Gestor adicionado!');}
+  save();closeOverlay('ovGestor');render();
+}
+
+// ── SUPERVISOR ──
+function openAddSupervisor(){
+  document.getElementById('superModalTitle').textContent='➕ NOVO SUPERVISOR';
+  document.getElementById('sEditId').value='';document.getElementById('supName').value='';document.getElementById('supRole').value='Supervisor(a)';document.getElementById('supGoal').value='';
+  const sg=document.getElementById('supGestor');sg.innerHTML='';
+  if(!D.gestores.length){sg.innerHTML='<option value="">Nenhum gestor. Cadastre primeiro.</option>';}
+  else D.gestores.forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.name+' ('+g.role+')';sg.appendChild(o);});
+  openOverlay('ovSuper');
+}
+function openEditSupervisor(id){
+  const s=D.supervisores.find(x=>x.id===id);if(!s)return;
+  document.getElementById('superModalTitle').textContent='✏️ EDITAR SUPERVISOR';
+  document.getElementById('sEditId').value=id;document.getElementById('supName').value=s.name;document.getElementById('supRole').value=s.role;
+  const sg=document.getElementById('supGestor');sg.innerHTML='';
+  D.gestores.forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.name+' ('+g.role+')';if(g.id===s.gestorId)o.selected=true;sg.appendChild(o);});
+  const sv2=s.goal?(s.goal/100).toFixed(2).replace('.',',').replace(/(\d)(?=(\d{3})+(?!\d))/g,'$1.'):'';
+  document.getElementById('supGoal').value=sv2;
+  openOverlay('ovSuper');
+}
+function saveSupervisor(){
+  const id=document.getElementById('sEditId').value,name=document.getElementById('supName').value.trim(),role=document.getElementById('supRole').value.trim();
+  const gestorId=document.getElementById('supGestor').value,goal=parseMoney(document.getElementById('supGoal').value);
+  if(!name){showToast('⚠️ Informe o nome.','#D32F2F');return;}
+  if(!gestorId){showToast('⚠️ Selecione o gestor.','#D32F2F');return;}
+  if(id){const s=D.supervisores.find(x=>x.id===id);if(s){s.name=name;s.role=role;s.gestorId=gestorId;s.goal=goal;}showToast('✅ Supervisor atualizado!');}
+  else{D.supervisores.push({id:uid(),name,role,gestorId,goal});showToast('✅ Supervisor adicionado!');}
+  save();closeOverlay('ovSuper');render();
+}
+
+// ── CONSULTOR ──
+function onConsultSuperChange(){
+  const sid=document.getElementById('cSuper').value;
+  const sup=D.supervisores.find(x=>x.id===sid);
+  const gest=sup?D.gestores.find(x=>x.id===sup.gestorId):null;
+  document.getElementById('cGestorDisp').value=gest?gest.name+' ('+gest.role+')':'—';
+}
+function openAddConsultor(){
+  document.getElementById('consultModalTitle').textContent='➕ NOVO CONSULTOR';
+  document.getElementById('cEditId').value='';document.getElementById('cName').value='';document.getElementById('cGoal').value='';
+  const cs=document.getElementById('cSuper');cs.innerHTML='';
+  if(!D.supervisores.length){cs.innerHTML='<option value="">Nenhum supervisor. Cadastre primeiro.</option>';}
+  else D.supervisores.forEach(s=>{const g=D.gestores.find(x=>x.id===s.gestorId);const o=document.createElement('option');o.value=s.id;o.textContent=s.name+(g?' → '+g.name:'');cs.appendChild(o);});
+  onConsultSuperChange();
+  openOverlay('ovConsult');
+}
+function openEditConsultor(id){
+  const c=D.consultores.find(x=>x.id===id);if(!c)return;
+  document.getElementById('consultModalTitle').textContent='✏️ EDITAR CONSULTOR';
+  document.getElementById('cEditId').value=id;document.getElementById('cName').value=c.name;
+  const cs=document.getElementById('cSuper');cs.innerHTML='';
+  D.supervisores.forEach(s=>{const g=D.gestores.find(x=>x.id===s.gestorId);const o=document.createElement('option');o.value=s.id;o.textContent=s.name+(g?' → '+g.name:'');if(s.id===c.superiorId)o.selected=true;cs.appendChild(o);});
+  const cv2=c.goal?(c.goal/100).toFixed(2).replace('.',',').replace(/(\d)(?=(\d{3})+(?!\d))/g,'$1.'):'';
+  document.getElementById('cGoal').value=cv2;
+  onConsultSuperChange();
+  openOverlay('ovConsult');
+}
+function saveConsultor(){
+  const id=document.getElementById('cEditId').value,name=document.getElementById('cName').value.trim();
+  const superiorId=document.getElementById('cSuper').value,goal=parseMoney(document.getElementById('cGoal').value);
+  if(!name){showToast('⚠️ Informe o nome.','#D32F2F');return;}
+  if(!superiorId){showToast('⚠️ Selecione o supervisor.','#D32F2F');return;}
+  if(id){const c=D.consultores.find(x=>x.id===id);if(c){c.name=name;c.superiorId=superiorId;c.goal=goal;}showToast('✅ Consultor atualizado!');}
+  else{D.consultores.push({id:uid(),name,superiorId,goal});showToast('✅ Consultor adicionado!');}
+  save();closeOverlay('ovConsult');render();
+}
+
+// ── DELETE ──
+function askDelete(type,id,name){
+  document.getElementById('delType').value=type;document.getElementById('delId').value=id;
+  const msgs={G:`Excluir o gestor "${name}"? Todos os supervisores vinculados e seus consultores e vendas serão removidos.`,S:`Excluir o supervisor "${name}"? Todos os consultores e vendas vinculados serão removidos.`,C:`Excluir o consultor "${name}"? Todas as vendas deste consultor serão removidas.`};
+  document.getElementById('delMsg').textContent=msgs[type]||'';
+  openOverlay('ovDel');
+}
+function confirmDelete(){
+  const type=document.getElementById('delType').value,id=document.getElementById('delId').value;
+  if(type==='G'){
+    const sids=D.supervisores.filter(s=>s.gestorId===id).map(s=>s.id);
+    const cids=D.consultores.filter(c=>sids.includes(c.superiorId)).map(c=>c.id);
+    D.sales=D.sales.filter(s=>s.gestorId!==id&&!sids.includes(s.superiorId)&&!cids.includes(s.consultorId));
+    D.consultores=D.consultores.filter(c=>!sids.includes(c.superiorId));
+    D.supervisores=D.supervisores.filter(s=>s.gestorId!==id);
+    D.gestores=D.gestores.filter(g=>g.id!==id);
+  } else if(type==='S'){
+    const cids=D.consultores.filter(c=>c.superiorId===id).map(c=>c.id);
+    D.sales=D.sales.filter(s=>s.superiorId!==id&&!cids.includes(s.consultorId));
+    D.consultores=D.consultores.filter(c=>c.superiorId!==id);
+    D.supervisores=D.supervisores.filter(s=>s.id!==id);
+  } else {
+    D.sales=D.sales.filter(s=>s.consultorId!==id);
+    D.consultores=D.consultores.filter(c=>c.id!==id);
+  }
+  save();closeOverlay('ovDel');render();showToast('🗑 Removido.','#FFB300');playSound('cancel');
+}
+
+// ── CONFIG ──
+function saveCampaign(){
+  D.campaign.name=document.getElementById('cfgName').value.trim()||D.campaign.name;
+  D.campaign.storeGoal=parseMoney(document.getElementById('cfgGoal').value)||D.campaign.storeGoal;
+  save();render();showToast('✅ Campanha salva!');
+}
+function savePrizes(){
+  for(let i=0;i<5;i++)D.prizes[i]=document.getElementById('prize'+i)?.value||D.prizes[i];
+  save();render();showToast('✅ Prêmios salvos!');
+}
+function resetAll(){
+  if(!confirm('Apagar TODOS os dados?'))return;if(!confirm('Confirmação final — zerar tudo?'))return;
+  D=JSON.parse(JSON.stringify(DEFAULT));save();render();showToast('🗑 Dados resetados.','#FFB300');
+}
+
+// ── CSV IMPORT ──
+function togglePaste(){document.getElementById('pasteArea').classList.toggle('open')}
+function importPasted(){
+  const text=document.getElementById('csvPaste').value;
+  if(!text.trim()){showToast('⚠️ Cole o CSV.','#D32F2F');return;}
+  let added=0,errors=0;
+  text.trim().split(/\r?\n/).forEach(line=>{
+    if(!line.trim())return;
+    const cols=line.split(',').map(c=>c.trim());
+    if(cols.length<3){errors++;return;}
+    const[lv,name,rawVal,rawDate='',rawObs='']=cols;
+    const level=lv.toUpperCase();
+    if(!['G','S','C'].includes(level)){errors++;return;}
+    const value=parseFloat(rawVal.replace(/[^0-9.,-]/g,'').replace(/\./g,'').replace(',','.'))||0;
+    if(!value){errors++;return;}
+    const date=rawDate.match(/^\d{4}-\d{2}-\d{2}$/)?rawDate:new Date().toISOString().split('T')[0];
+    let sale={id:uid(),level,value,date,obs:rawObs};
+    if(level==='G'){const g=D.gestores.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!g){errors++;return;}sale.gestorId=g.id;}
+    else if(level==='S'){const s=D.supervisores.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!s){errors++;return;}sale.superiorId=s.id;sale.gestorId=s.gestorId;}
+    else{const c=D.consultores.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!c){errors++;return;}const sup=D.supervisores.find(x=>x.id===c.superiorId);sale.consultorId=c.id;sale.superiorId=c.superiorId;sale.gestorId=sup?.gestorId||null;}
+    D.sales.push(sale);added++;
+  });
+  if(added>0){save();render();playSound('sale');}
+  showToast(added>0?`✅ ${added} importado(s)!`:'⚠️ Nenhuma linha válida.',added>0?'#00C853':'#FFB300');
+  if(errors)showToast(`⚠️ ${errors} linha(s) com erro.`,'#FF9F43');
+}
+async function syncSheets(){
+  const url=document.getElementById('sheetsUrl').value.trim();if(!url){showToast('Cole a URL.','#D32F2F');return;}
+  const st=document.getElementById('syncStatus');st.style.display='block';st.style.color='var(--green)';st.textContent='⏳ Conectando...';
+  for(const u of [url,'https://corsproxy.io/?'+encodeURIComponent(url)]){
+    try{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)continue;const txt=await r.text();if(!txt.trim())continue;document.getElementById('csvPaste').value=txt;importPasted();st.style.display='none';return;}catch{}
+  }
+  st.style.color='var(--red)';st.textContent='❌ Erro. Use 📋 CSV.';setTimeout(()=>st.style.display='none',8000);
+}
+
+// ── TABS ──
+function openTab(id){
+  ['overview','gestores','ranking','manage','sounds','config'].forEach((t,i)=>{
+    document.querySelectorAll('.tab-btn')[i]?.classList.toggle('active',t===id);
+    document.getElementById('tab-'+t)?.classList.toggle('active',t===id);
+  });
+  if(id==='config')renderConfig();
+  if(id==='sounds')renderSoundGrid();
+}
+
+// ── TOAST ──
+let tt;
+function showToast(msg,bg='#00C853'){clearTimeout(tt);const t=document.getElementById('toast');t.textContent=msg;t.style.background=bg;t.classList.add('show');tt=setTimeout(()=>t.classList.remove('show'),3000);}
+
+// ── VOL ──
+document.getElementById('volSlider').addEventListener('input',e=>document.getElementById('volLabel').textContent=e.target.value+'%');
+
+// ── SPARKS ──
+(function(){const c=document.getElementById('sparks'),cols=['#FFD700','#FF6B00','#FFA500','#FFCC44'];for(let i=0;i<22;i++){const s=document.createElement('div');s.className='spark';const sz=Math.random()*4+1.5;s.style.cssText=`width:${sz}px;height:${sz}px;background:${cols[~~(Math.random()*cols.length)]};left:${Math.random()*100}%;bottom:${Math.random()*15}%;animation-duration:${Math.random()*8+5}s;animation-delay:${Math.random()*7}s`;c.appendChild(s);}})();
+
+// ── INIT ──
+render();renderSoundGrid();
+</script>
+</body>
+</html>
